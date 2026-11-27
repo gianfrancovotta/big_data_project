@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From BIRD to SWAN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a live classroom demo, one idea per step, the presenter talks over it
+   IDEA: the database schema as a wiring diagram; SWAN cuts the wires, keeps the value lists, re-keys the hero
+   PICTURE: ten table cards joined by curved foreign-key wires that snap, fade and relabel step by step
+   COLOUR and TYPE: matches Group D's deck, deep navy ground, amber accent, red for what is cut, Inter
+   LAYOUT: title + step controls on top, diagram centre, narration bar under; final step swaps to four databases */
+:root{color-scheme:dark;--bg:#0c1633;--card:#14204a;--line:#2a3870;--ink:#eef1fb;--mute:#9aa6cc;--amber:#f7b84b;--ok:#4fd1a1;--bad:#ff6b6b;--wire:#6f86d6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% 0%,#18275a 0%,var(--bg) 60%);color:var(--ink);font:17px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.kick{color:var(--amber);font-weight:600;font-size:15px;margin:0 0 6px}
+h1{font-size:clamp(24px,3.3vw,40px);line-height:1.08;margin:0;text-wrap:balance;max-width:26ch}
+.ctl{display:flex;gap:8px;align-items:center}
+.ctl button{font:600 17px Inter,sans-serif;min-height:50px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl #next{background:var(--amber);border-color:var(--amber);color:#1a1300}
+.ctl button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.ctl button:disabled{opacity:.4;cursor:default}
+.pips{display:flex;gap:6px;margin-right:6px}.pips i{width:10px;height:10px;border-radius:50%;background:var(--line)}.pips i.on{background:var(--amber)}
+.diagram{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:clamp(40px,7vw,110px);align-items:start;transition:opacity .5s}
+.col{display:flex;flex-direction:column;gap:12px}
+.col.mid{padding-top:20px}
+svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.w{fill:none;stroke:var(--wire);stroke-width:2;opacity:.9;transition:stroke .6s,opacity 1.4s,stroke-dasharray .6s}
+.t{position:relative;z-index:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 12px 30px rgba(0,0,0,.3);transition:opacity .6s,border-color .5s,box-shadow .5s,transform .6s}
+.t h3{font:600 14px "JetBrains Mono",monospace;margin:0 0 4px;color:var(--ink);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.t ul{list-style:none;margin:0;padding:0;font:500 13px/1.75 "JetBrains Mono",monospace;color:var(--mute)}
+.t li{border-radius:5px;padding:0 6px;transition:color .4s,background .4s,opacity .4s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t.hero{border-color:#4157a8}.t.hero ul{font-size:14px}
+.badge{font:600 11px Inter,sans-serif;padding:2px 7px;border-radius:999px;background:var(--amber);color:#1a1300;opacity:0;transform:scale(.6);transition:opacity .4s,transform .4s;white-space:nowrap}
+.kb{background:var(--ok);color:#06281c}
+.gone{background:var(--bad);color:#fff}
+.note{font-size:13px;color:var(--mute);margin:2px 0 0;opacity:0;transition:opacity .4s}
+.keyex{display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:13px}
+.kx{display:flex;gap:8px;align-items:center}
+.kx code{font:500 13px "JetBrains Mono",monospace;background:rgba(79,209,161,.15);color:var(--ok);border:1px solid rgba(79,209,161,.5);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.kx.bad code{background:rgba(255,107,107,.12);color:var(--bad);border-color:rgba(255,107,107,.5);text-decoration:line-through}
+.t li{display:flex;justify-content:space-between;gap:10px}
+.t li b{font-weight:500;color:#e9c27a;overflow:hidden;text-overflow:ellipsis}
+.s4 #t-superhero li.nk b{color:#06281c}
+.truthc{display:none;background:var(--card);border:1px solid var(--ok);border-radius:12px;padding:10px 12px;box-shadow:0 0 0 2px rgba(79,209,161,.25),0 12px 30px rgba(0,0,0,.3);font-size:14px}
+.truthc h3{font:600 14px "JetBrains Mono",monospace;margin:0 0 8px;color:var(--ok)}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--mute)}
+.flow span{border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:#0a1230;font:500 13px "JetBrains Mono",monospace;color:var(--ink)}
+.flow .g{border-color:var(--ok);color:var(--ok);font-weight:700}
+.s5 .truthc{display:block;animation:pop .5s both}
+#t-superhero .keyex{display:none}.s4 #t-superhero .keyex{display:flex;animation:pop .4s both}
+/* step 2: cut the wires */
+.s2 .w.drop{stroke:var(--bad);stroke-dasharray:6 6;opacity:0;transition-delay:var(--d),var(--d),var(--d)}
+.t li{max-height:26px}
+.s2 li.fk{animation:dropout 3s forwards;animation-delay:var(--d)}
+.s2 #t-hero_power li.fk{animation:none}
+@keyframes dropout{0%{}35%{color:#fff;background:var(--bad);transform:none;max-height:26px;opacity:1}100%{color:#fff;background:var(--bad);transform:translateX(-60px);max-height:0;opacity:0}}
+.s2 #t-hero_power{opacity:.25;border-color:var(--bad);transform:scale(.96);transition-delay:3.4s}
+.s2 #t-hero_power .gone{opacity:1;transform:none;transition-delay:3.4s}
+.s2 #t-publisher .gone2{opacity:1;transform:none}
+/* step 3: keep value lists */
+.s3 .t.vl{border-color:var(--amber);box-shadow:0 0 0 2px rgba(247,184,75,.35),0 12px 30px rgba(0,0,0,.3)}
+.s3 .t.vl .vlb{opacity:1;transform:none}
+.s3 .t.vl li.id{opacity:.25;text-decoration:line-through}
+.s3 #t-publisher .gone2{opacity:0}
+.s3 .t.vl .note{opacity:1}
+/* step 4: meaningful key */
+.s4 #t-superhero li.pk{opacity:.3;text-decoration:line-through}
+.s4 #t-superhero li.nk{color:#06281c;background:var(--ok);font-weight:500}
+.s4 #t-superhero .kb{opacity:1;transform:none}
+.s4 #t-superhero .note{opacity:1}
+.kept{opacity:.55}
+.s2 .t.kept{opacity:.4}
+.bar{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:#0a1230;border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-height:76px}
+.say{margin:0;font-size:18px}.say b{color:var(--amber);font-weight:600}
+.truth{display:flex;gap:10px;align-items:center;opacity:0;transform:translateX(20px);transition:opacity .5s,transform .5s;font-size:14px;white-space:nowrap}
+.truth span{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}
+.truth .g{border-color:var(--ok);color:var(--ok);font-weight:700}
+.s5 .truth{opacity:1;transform:none}
+.dbs{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:6px}
+.s6 .diagram{display:none}.s6 .dbs{display:grid}
+.db{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;animation:pop .5s both;animation-delay:var(--d)}
+.db h3{margin:0 0 12px;font-size:19px}
+.db .n{font:800 40px Inter,sans-serif;color:var(--bad);line-height:1}.db .l{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.db .q{font:800 26px Inter,sans-serif;color:var(--amber)}.db p{color:var(--mute);font-size:14px;margin:10px 0 0}
+.total{display:none;margin-top:18px;font-size:clamp(22px,3vw,32px);font-weight:800;text-align:center}
+.total b{color:var(--amber)}
+.s6 .total{display:block;animation:pop .5s both;animation-delay:.9s}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.foot{margin-top:16px;color:var(--mute);font-size:13px}
+@media(max-width:900px){.diagram{grid-template-columns:minmax(0,1fr);gap:16px}svg.wires{display:none}.col{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.dbs{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{grid-template-columns:minmax(0,1fr)}.truth{flex-wrap:wrap;white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+body.fit{overflow:hidden;height:100vh}
+body.fit .wrap{position:absolute;top:0;left:0;width:1280px;max-width:none;margin:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="top">
+    <div><p class="kick">The benchmark</p><h1 id="title"></h1></div>
+    <div class="ctl"><div class="pips" id="pips"></div><button id="prev" aria-label="Previous step">←</button><button id="next">Next →</button></div>
+  </div>
+  <div class="diagram" id="diagram">
+    <svg class="wires" id="wires" aria-hidden="true"></svg>
+    <div class="col" id="cl"></div>
+    <div class="col mid" id="cm"></div>
+    <div class="col" id="cr"></div>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+/* tables: name, rows [label, class], flags */
+const L=[["publisher",[["id","id","13"],["publisher_name","","'Marvel Comics'"]],"vl"],["race",[["id","id","1"],["race","","'-'"]],"vl"],["gender",[["id","id","1"],["gender","","'Male'"]],"vl"],["alignment",[["id","id","1"],["alignment","","'Good'"]],"vl"],["colour",[["id","id","9"],["colour","","'Brown'"]],"vl"]];
+const C=[["superhero",[["id","pk","1"],["superhero_name","nk","'3-D Man'"],["full_name","nk","'Charles Chandler'"],["gender_id","fk","1"],["eye_colour_id","fk","9"],["hair_colour_id","fk","13"],["skin_colour_id","fk","1"],["race_id","fk","1"],["publisher_id","fk","13"],["alignment_id","fk","1"],["height_cm","","188"],["weight_kg","","90"]],"hero"]];
+const R=[["hero_power",[["hero_id","fk","1"],["power_id","fk","1"]],""],["superpower",[["id","id","1"],["power_name","","'Agility'"]],"vl"],["hero_attribute",[["hero_id","","1"],["attribute_id","","1"],["attribute_value","","80"]],"kept"],["attribute",[["id","","1"],["attribute_name","","'Intelligence'"]],"kept"]];
+/* wires: from row (table.row), to table, dropped? */
+const W=[["superhero.gender_id","gender",1],["superhero.eye_colour_id","colour",1],["superhero.hair_colour_id","colour",1],["superhero.skin_colour_id","colour",1],["superhero.race_id","race",1],["superhero.publisher_id","publisher",1],["superhero.alignment_id","alignment",1],
+["hero_power.hero_id","superhero",1],["hero_power.power_id","superpower",1],["hero_attribute.hero_id","superhero",0],["hero_attribute.attribute_id","attribute",0]];
+const card=([n,rows,f])=>`<div class="t ${f}" id="t-${n}"><h3>${esc(n)}${f==="vl"?'<span class="badge vlb">value list</span>':""}${n==="hero_power"?'<span class="badge gone">dropped</span>':""}${n==="publisher"?'<span class="badge gone gone2">ids cut</span>':""}${n==="superhero"?'<span class="badge kb">LLM key</span>':""}</h3>
+<ul>${rows.map(([r,c,v],i)=>`<li class="${c}" id="r-${n}.${r}" style="--d:${c==="fk"?(3.4+(i-3)*.36).toFixed(2):0}s"><span>${esc(r)}</span><b>${esc(v)}</b></li>`).join("")}</ul>
+${f==="vl"&&n==="publisher"?'<p class="note">the LLM picks from these names</p>':""}${n==="superhero"?'<div class="note keyex"><div class="kx bad"><code>id = 1</code><span>→ means nothing to the LLM</span></div><div class="kx"><code>(\'3-D Man\', \'Charles Chandler\')</code></div><div class="kx"><code>(\'Batman\', \'Bruce Wayne\')</code></div><div class="kx"><code>(\'Spider-Man\', \'Peter Parker\')</code></div><span>→ the LLM knows who these are; no duplicate pairs</span></div>':""}</div>`;
+$("cl").innerHTML=L.map(card).join("");$("cm").innerHTML=C.map(card).join("")+`<div class="truthc" id="truthc"><h3>BIRD, untouched copy</h3><div class="flow"><span>publisher_id 13 → 'Marvel Comics'</span></div><div class="flow"><span>gold query</span>→<span class="g">reference answer ✓</span></div></div>`;$("cr").innerHTML=R.map(card).join("");
+function draw(){
+  const sv=$("wires"),dg=$("diagram"),b=dg.getBoundingClientRect();if(!b.width)return;const k=b.width/dg.offsetWidth;
+  const W2=getComputedStyle(sv).display==="none";if(W2)return;
+  const ds=W.map(([from,to,drop],i)=>{
+    const sc=e=>{const q=e.getBoundingClientRect();return{left:(q.left-b.left)/k+b.left,right:(q.right-b.left)/k+b.left,top:(q.top-b.top)/k+b.top,height:q.height/k,width:q.width/k}};const r=sc($("r-"+from)),t=sc($("t-"+to)),fromRight=from.startsWith("hero_");
+    const y1=r.top+r.height/2-b.top;let x1,x2,y2,c1,c2;
+    if(!fromRight){x1=r.left-b.left;x2=t.right-b.left;y2=t.top+18-b.top;const m=(x1-x2)/2;c1=x1-m;c2=x2+m}
+    else if(to==="superhero"){x1=r.left-b.left;const p=sc($("r-superhero.id"));x2=p.right-b.left;y2=p.top+p.height/2-b.top;const m=(x1-x2)/2;c1=x1-m;c2=x2+m}
+    else{x1=r.right-b.left;x2=t.right-b.left;y2=t.top+18-b.top;c1=x1+50;c2=x2+50}
+    return `M${x1},${y1} C${c1},${y1} ${c2},${y2} ${x2},${y2}`});
+  if(sv.children.length===W.length){ds.forEach((d,i)=>sv.children[i].setAttribute("d",d));return}
+  sv.innerHTML=ds.map((d,i)=>`<path class="w${W[i][2]?" drop":""}" style="--d:${(i%9)*.25}s" d="${d}"/>`).join("")}
+const ro=new ResizeObserver(draw);ro.observe($("diagram"));addEventListener("fitted",()=>requestAnimationFrame(draw));
+const S=["BIRD: ten tables, all wired together","SWAN drops the columns","…but keeps the value lists","A key the LLM can understand","The answer is still known"];
+let step=0;
+function show(n){step=Math.max(0,Math.min(S.length-1,n));const r=$("root");
+  for(let k=2;k<=5;k++)r.classList.toggle("s"+k,step+1>=k);
+  $("title").textContent=S[step];
+  $("pips").innerHTML=S.map((_,i)=>`<i class="${i<=step?"on":""}"></i>`).join("");
+  $("prev").disabled=step===0;$("next").textContent=step===S.length-1?"↺ Restart":"Next →";
+  requestAnimationFrame(draw)}
+$("next").addEventListener("click",()=>show(step===S.length-1?0:step+1));
+$("prev").addEventListener("click",()=>show(step-1));
+document.addEventListener("keydown",e=>{if(e.target.tagName==="BUTTON"&&(e.key===" "||e.key==="Enter"))return;
+  if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();show(step===S.length-1?0:step+1)}else if(e.key==="ArrowLeft")show(step-1)});
+show(0);
+}
+</script>
+
+<script>
+{
+const w=document.querySelector(".wrap");let maxH=0,lastW=0;
+function fit(){
+  if(innerWidth<700){document.body.classList.remove("fit");w.style.transform="";return}
+  document.body.classList.add("fit");
+  if(innerWidth!==lastW){lastW=innerWidth;maxH=0}
+  maxH=Math.max(maxH,w.scrollHeight);
+  const s=Math.min(innerWidth/1280,innerHeight/maxH);
+  w.style.transform=`translate(${(innerWidth-1280*s)/2}px,${Math.max(0,(innerHeight-maxH*s)/2)}px) scale(${s})`;
+  window.dispatchEvent(new Event("fitted"));
+}
+const fro=new ResizeObserver(fit);fro.observe(w);addEventListener("resize",fit);fit();
+}
+</script>
+</body>
+</html>
